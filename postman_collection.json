@@ -1,0 +1,278 @@
+{
+  "info": {
+    "name": "MISeD Backend API",
+    "description": "Collection for the MISeD meeting-QA backend (Fastify + Postgres). Run 'List Meetings' and 'List Dialogs' first: their test scripts auto-populate the {{meetingId}} and {{dialogId}} collection variables used by the detail/summary requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "host", "value": "http://localhost:3000", "type": "string" },
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1", "type": "string" },
+    { "key": "meetingId", "value": "Bmr019", "type": "string" },
+    { "key": "dialogId", "value": "", "type": "string" },
+    { "key": "jobId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{host}}/health", "host": ["{{host}}"], "path": ["health"] },
+        "description": "Liveness check (not under /api/v1)."
+      }
+    },
+    {
+      "name": "Meetings",
+      "item": [
+        {
+          "name": "List Meetings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.code === 200);",
+                  "const body = pm.response.json();",
+                  "if (body.data && body.data.length) {",
+                  "  pm.collectionVariables.set('meetingId', body.data[0].meetingId);",
+                  "  console.log('captured meetingId =', body.data[0].meetingId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/meetings?limit=20&offset=0&sort=segment_count&order=desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["meetings"],
+              "query": [
+                { "key": "limit", "value": "20" },
+                { "key": "offset", "value": "0" },
+                { "key": "sort", "value": "segment_count", "description": "meeting_id | segment_count | speaker_count" },
+                { "key": "order", "value": "desc", "description": "asc | desc" }
+              ]
+            },
+            "description": "Paginated list of meetings with cached counts."
+          }
+        },
+        {
+          "name": "Get Meeting (paginated segments)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/meeting/{{meetingId}}?segLimit=5&segOffset=0&includeSegments=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["meeting", "{{meetingId}}"],
+              "query": [
+                { "key": "segLimit", "value": "5", "description": "1-500" },
+                { "key": "segOffset", "value": "0" },
+                { "key": "includeSegments", "value": "true", "description": "true | false" }
+              ]
+            },
+            "description": "A meeting plus a page of its transcript segments and speaker roster."
+          }
+        },
+        {
+          "name": "Get Meeting Speakers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/meeting/{{meetingId}}/speakers",
+              "host": ["{{baseUrl}}"],
+              "path": ["meeting", "{{meetingId}}", "speakers"]
+            },
+            "description": "Speaker roster with per-speaker utterance counts."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dialogs",
+      "item": [
+        {
+          "name": "List Dialogs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.code === 200);",
+                  "const body = pm.response.json();",
+                  "if (body.data && body.data.length) {",
+                  "  pm.collectionVariables.set('dialogId', body.data[0].dialogId);",
+                  "  console.log('captured dialogId =', body.data[0].dialogId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dialogs?limit=20&offset=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["dialogs"],
+              "query": [
+                { "key": "limit", "value": "20" },
+                { "key": "offset", "value": "0" },
+                { "key": "meetingId", "value": "{{meetingId}}", "disabled": true },
+                { "key": "queryType", "value": "QUERY_TYPE_YES_NO", "disabled": true, "description": "QUERY_TYPE_SPECIFIC | QUERY_TYPE_GENERAL | QUERY_TYPE_YES_NO" },
+                { "key": "unanswerable", "value": "true", "disabled": true, "description": "true | false" }
+              ]
+            },
+            "description": "Paginated, filterable list of dialogs (filters use precomputed flags, no join)."
+          }
+        },
+        {
+          "name": "List Dialogs (filter: yes/no)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dialogs?queryType=QUERY_TYPE_YES_NO&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["dialogs"],
+              "query": [
+                { "key": "queryType", "value": "QUERY_TYPE_YES_NO" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Dialogs (filter: unanswerable + meeting)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dialogs?unanswerable=true&meetingId={{meetingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["dialogs"],
+              "query": [
+                { "key": "unanswerable", "value": "true" },
+                { "key": "meetingId", "value": "{{meetingId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Dialog",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dialog/{{dialogId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["dialog", "{{dialogId}}"]
+            },
+            "description": "A dialog with all its Q&A turns."
+          }
+        },
+        {
+          "name": "Get Dialog (resolveAttribution)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dialog/{{dialogId}}?resolveAttribution=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["dialog", "{{dialogId}}"],
+              "query": [
+                { "key": "resolveAttribution", "value": "true", "description": "expand attribution index ranges into supporting transcript segments" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stats",
+      "item": [
+        {
+          "name": "Get Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/stats", "host": ["{{baseUrl}}"], "path": ["stats"] },
+            "description": "Dataset-wide aggregates (served from the dataset_stats materialized view)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Summaries",
+      "item": [
+        {
+          "name": "Summarize Dialog",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"force\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/dialog/{{dialogId}}/summary",
+              "host": ["{{baseUrl}}"],
+              "path": ["dialog", "{{dialogId}}", "summary"]
+            },
+            "description": "Summarize a dialog (synchronous). Requires OPENAI_API_KEY in the server .env. Body fields are optional: model, promptVersion, force."
+          }
+        },
+        {
+          "name": "Summarize Meeting",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 202 && body.jobId) {",
+                  "  pm.collectionVariables.set('jobId', body.jobId);",
+                  "  console.log('captured jobId =', body.jobId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"force\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/meeting/{{meetingId}}/summary",
+              "host": ["{{baseUrl}}"],
+              "path": ["meeting", "{{meetingId}}", "summary"]
+            },
+            "description": "Summarize a meeting. Small meetings return 200 with the summary; large meetings return 202 with a jobId (auto-captured) to poll."
+          }
+        },
+        {
+          "name": "Poll Summary Job",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/summaries/{{jobId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["summaries", "{{jobId}}"]
+            },
+            "description": "Poll an async meeting-summary job (PROCESSING | COMPLETED | FAILED)."
+          }
+        }
+      ]
+    }
+  ]
+}
