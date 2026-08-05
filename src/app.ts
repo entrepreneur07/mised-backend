@@ -6,6 +6,8 @@ import { registerMeetingRoutes } from "./routes/meetings.js";
 import { registerDialogRoutes } from "./routes/dialogs.js";
 import { registerStatsRoutes } from "./routes/stats.js";
 import { registerSummaryRoutes } from "./routes/summaries.js";
+import { registerQuestionRoutes } from "./routes/questions.js";
+
 
 export function buildApp(): FastifyInstance {
   const app = Fastify({
@@ -21,6 +23,8 @@ export function buildApp(): FastifyInstance {
       registerDialogRoutes(instance);
       registerStatsRoutes(instance);
       registerSummaryRoutes(instance);
+      registerQuestionRoutes(instance);
+
     },
     { prefix: api },
   );

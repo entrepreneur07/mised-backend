@@ -273,6 +273,24 @@
           }
         }
       ]
+    },
+    {
+      "name": "Questions",
+      "item": [
+        {
+          "name": "Ask Questions (LLM vs dataset)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dialog/{{dialogId}}/questions",
+              "host": ["{{baseUrl}}"],
+              "path": ["dialog", "{{dialogId}}", "questions"]
+            },
+            "description": "For each turn of the dialog, re-answers the query with the LLM grounded in the meeting transcript, and returns the LLM answer + segment indexes alongside the dataset's gold answer + attribution. Requires OPENAI_API_KEY in the server .env. Run 'List Dialogs' first to auto-populate {{dialogId}}."
+          }
+        }
+      ]
     }
   ]
 }
